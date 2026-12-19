@@ -245,6 +245,8 @@ resource "aws_iam_instance_profile" "this" {
 
   name = module.cluster_label.id
   role = aws_iam_role.this[0].name
+
+  depends_on = [aws_iam_role_policy_attachments_exclusive.this, aws_iam_role_policy.this]
 }
 
 resource "aws_iam_role" "this" {
@@ -255,17 +257,34 @@ resource "aws_iam_role" "this" {
   assume_role_policy   = data.aws_iam_policy_document.ec2_assume_role.json
   max_session_duration = "3600"
 
-  managed_policy_arns = distinct(concat([
+  force_detach_policies = true
+
+  tags = module.cluster_label.tags
+}
+
+resource "aws_iam_role_policy_attachments_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name = aws_iam_role.this[0].name
+  policy_arns = distinct(concat([
     "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore",
     "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy",
   ], var.iam_policy_arns))
+}
 
-  inline_policy {
-    name   = "instance-access"
-    policy = data.aws_iam_policy_document.cluster_instance_access.json
-  }
+resource "aws_iam_role_policy" "this" {
+  count = local.enabled ? 1 : 0
 
-  tags = module.cluster_label.tags
+  name   = "instance-access"
+  role   = aws_iam_role.this[0].name
+  policy = data.aws_iam_policy_document.cluster_instance_access.json
+}
+
+resource "aws_iam_role_policies_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name    = aws_iam_role.this[0].name
+  policy_names = [aws_iam_role_policy.this[0].name]
 }
 
 data "aws_iam_policy_document" "ec2_assume_role" {
