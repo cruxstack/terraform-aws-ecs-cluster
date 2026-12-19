@@ -1,59 +1,43 @@
-import * as AWS from 'aws-sdk';
+import {
+  type ContainerInstance,
+  DescribeContainerInstancesCommand,
+  ECSClient,
+  ListContainerInstancesCommand,
+  UpdateContainerInstancesStateCommand,
+} from '@aws-sdk/client-ecs';
 import * as errors from '../common/errors';
-import { isNullOrEmpty } from '../common/utils';
 
+const ecs = new ECSClient({});
 
-export const checkContainerInstanceIsDrained = async (ecsInstance: AWS.ECS.ContainerInstance) => {
+export const checkContainerInstanceIsDrained = async (ecsInstance: ContainerInstance) => {
   console.log(`${ecsInstance.ec2InstanceId} - checking if instance has running ecs tasks`);
   if (ecsInstance.status !== 'DRAINING')
     throw new errors.ResourceNotInDesiredStateError("not in 'DRAINING' status", ecsInstance.ec2InstanceId);
-  if (ecsInstance.runningTasksCount > 0)
+  if ((ecsInstance.runningTasksCount ?? 0) > 0)
     throw new errors.ResourceNotInDesiredStateError('has running tasks', ecsInstance.ec2InstanceId);
 };
 
-export const drainContainerInstance = async (ecsCluster: string, ecsInstance: AWS.ECS.ContainerInstance) => {
-  console.log(`${ecsInstance.ec2InstanceId} - setting instance to draining ecs container instance state`);
-  const ecs = new AWS.ECS();
-  const params = {
-    containerInstances: [ecsInstance.containerInstanceArn],
-    status: 'DRAINING',
+export const drainContainerInstance = async (ecsCluster: string, ecsInstanceArn: string) => {
+  console.log(`${ecsInstanceArn} - setting instance to draining ecs container instance state`);
+  await ecs.send(new UpdateContainerInstancesStateCommand({
     cluster: ecsCluster,
-  };
-  await ecs.updateContainerInstancesState(params).promise();
+    containerInstances: [ecsInstanceArn],
+    status: 'DRAINING',
+  }));
 };
 
-export const listContainerInstances = async (name: string) => {
-  const ecs = new AWS.ECS();
-  const params: AWS.ECS.ListContainerInstancesRequest = {
-    cluster: name,
-  };
-  let response = await ecs.listContainerInstances(params).promise();
-  return response.containerInstanceArns;
-};
-
-export const describeContainerInstances = async (ecsClusterName: string, ecsInstanceArns?: string[]) => {
-  const ecs = new AWS.ECS();
-  ecsInstanceArns = ecsInstanceArns || await listContainerInstances(ecsClusterName);
-  const params = {
+export const getClusterContainerInstance = async (ecsClusterName: string, ec2InstanceId: string): Promise<ContainerInstance & { containerInstanceArn: string }> => {
+  const listed = await ecs.send(new ListContainerInstancesCommand({
     cluster: ecsClusterName,
-    containerInstances: ecsInstanceArns,
-  };
-  let response = await ecs.describeContainerInstances(params).promise();
-  return response.containerInstances;
-};
-
-export const getClusterContainerInstance = async (ecsClusterName: string, ec2Instance: AWS.EC2.Instance) => {
-  let instanceId = ec2Instance.InstanceId;
-  let ecsInstances = await describeContainerInstances(ecsClusterName);
-  let ecsInstance = ecsInstances.find(x => x.ec2InstanceId === instanceId);
-  if (isNullOrEmpty(ecsInstance))
-    throw new errors.ResourceNotFoundError(`not found in '${ecsClusterName}' ecs cluster`, ec2Instance.InstanceId);
-  console.log(`${ec2Instance.InstanceId} - logging container instance arn: ${ecsInstance.containerInstanceArn}`);
-  return ecsInstance;
-};
-
-export const describeContainerInstance = async (ecsClusterName: string, ecsInstanceArn: string) => {
-  let results = await describeContainerInstances(ecsClusterName, [ecsInstanceArn]);
-  let ecsInstance = results[0];
-  return ecsInstance;
+    filter: `ec2InstanceId == ${ec2InstanceId}`,
+  }));
+  const arns = listed.containerInstanceArns ?? [];
+  const described = arns.length > 0
+    ? await ecs.send(new DescribeContainerInstancesCommand({ cluster: ecsClusterName, containerInstances: arns }))
+    : undefined;
+  const ecsInstance = described?.containerInstances?.find(x => x.ec2InstanceId === ec2InstanceId);
+  if (!ecsInstance?.containerInstanceArn)
+    throw new errors.ResourceNotFoundError(`not found in '${ecsClusterName}' ecs cluster`, ec2InstanceId);
+  console.log(`${ec2InstanceId} - logging container instance arn: ${ecsInstance.containerInstanceArn}`);
+  return { ...ecsInstance, containerInstanceArn: ecsInstance.containerInstanceArn };
 };

@@ -1,38 +1,31 @@
 {
   "name": "ecs-asg-lifecycle-manager",
   "version": "0.0.1",
+  "private": true,
   "description": "Lifecycle Manager for the ASGs of an ECS Cluster",
-  "main": "index.js",
   "contributors": [
     {
       "name": "Brian Ojeda",
       "email": "9335829+sgtoj@users.noreply.github.com"
     }
   ],
-  "scripts": {
-    "build": "npx tsc --noEmit && npx esbuild ./src/index.ts --bundle --platform=node --target=node18 --external:aws-lambda --log-level=warning --sourcemap --outfile=dist/index.js",
-    "test": "jest --detectOpenHandles --forceExit",
-    "test:coverage": "jest --coverage",
-    "tsc": "npx tsc",
-    "lint": "npx eslint src/**/*.ts"
-  },
   "license": "ISC",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild ./src/index.ts --bundle --platform=node --target=node26 --sourcemap --log-level=warning --outfile=dist/index.js"
+  },
   "dependencies": {
-    "aws-sdk": "^2.1693.0"
+    "@aws-sdk/client-auto-scaling": "^3.1194.0",
+    "@aws-sdk/client-ec2": "^3.1194.0",
+    "@aws-sdk/client-ecs": "^3.1194.0",
+    "@aws-sdk/client-sns": "^3.1194.0"
   },
   "devDependencies": {
-    "@jest/globals": "^30.5.2",
-    "@tsconfig/node18": "^18.2.8",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.76.0",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "eslint": "^8.47.0",
-    "eslint-config-airbnb-base": "^15.0.0",
-    "eslint-config-airbnb-typescript": "^18.0.0",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-jest": "^29.17.5",
-    "jest": "^30.5.2",
-    "ts-jest": "^29.4.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

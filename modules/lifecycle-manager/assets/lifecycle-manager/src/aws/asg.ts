@@ -1,4 +1,4 @@
-import * as AWS from 'aws-sdk';
+import { AutoScalingClient, CompleteLifecycleActionCommand } from '@aws-sdk/client-auto-scaling';
 
 export interface AsgLifescycleEvent {
   Service: 'AWS Auto Scaling';
@@ -17,16 +17,16 @@ export type AsgLifecycleActionResult = 'CONTINUE' | 'ABANDON';
 
 export const ASG_LIFECYCLE_TEST_EVENT_NAME = 'autoscaling:TEST_NOTIFICATION';
 
+const asg = new AutoScalingClient({});
+
 export const completeLifecycleAction = async (event: AsgLifescycleEvent, result: AsgLifecycleActionResult) => {
   console.log(`${event.EC2InstanceId} - sending '${result}' for lifecycle action for instance `);
-  const asg = new AWS.AutoScaling();
-  const lifecycleParams = {
+  await asg.send(new CompleteLifecycleActionCommand({
     AutoScalingGroupName: event.AutoScalingGroupName,
     LifecycleActionResult: result,
     LifecycleHookName: event.LifecycleHookName,
     InstanceId: event.EC2InstanceId,
-  };
-  await asg.completeLifecycleAction(lifecycleParams).promise();
+  }));
 };
 
 export const signalContinueLifecycle = async (event: AsgLifescycleEvent) => {

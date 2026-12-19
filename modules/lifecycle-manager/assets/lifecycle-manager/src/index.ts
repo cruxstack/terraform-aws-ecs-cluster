@@ -1,6 +1,7 @@
-import { SnsNotificationLambdaRecord } from './aws/sns';
+import type { SnsNotificationLambdaRecord } from './aws/sns';
+import { describeError } from './common/utils';
 import * as lifecycleHandlers from './manager/handlers';
-import { LifecycleExecutionResponse } from './manager/handlers';
+import type { LifecycleExecutionResponse } from './manager/handlers';
 
 export interface LambdaTriggerEvent {
   Records: SnsNotificationLambdaRecord[];
@@ -13,16 +14,14 @@ export interface LambdaTriggerResponse {
 
 export const handler = async (event: LambdaTriggerEvent): Promise<LambdaTriggerResponse> => {
   console.log(`lambda trigger event: ${JSON.stringify(event)}`);
-  let response: LambdaTriggerResponse = { data: [] };
+  const response: LambdaTriggerResponse = { data: [] };
 
   try {
-    const records = event.Records;
-    for (let record of records) {
-      let data = await lifecycleHandlers.handleSnsMessage(record);
-      response.data.push(data);
+    for (const record of event.Records) {
+      response.data.push(await lifecycleHandlers.handleSnsMessage(record));
     }
-  } catch (e: any) {
-    console.log(`CRITICAL ERROR: ${e}\n${e.StackTrace}`);
+  } catch (e) {
+    console.log(`CRITICAL ERROR: ${describeError(e)}`);
     response.error = JSON.parse(JSON.stringify(e, Object.getOwnPropertyNames(e)));
   }
 

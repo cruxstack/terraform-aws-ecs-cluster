@@ -1,5 +1,5 @@
 import * as asg from '../aws/asg';
-import { AsgLifescycleEvent } from '../aws/asg';
+import type { AsgLifescycleEvent } from '../aws/asg';
 import * as errors from '../common/errors';
 import * as hooks from './hooks';
 
@@ -19,7 +19,7 @@ const TEST: ResultReadOnly = { state: 'TEST', retry: false, completed: false, fa
 
 export const completeLifecycleAction = async (event: AsgLifescycleEvent): Promise<ResultReadOnly> => {
   console.log(`lifescycle event: ${JSON.stringify(event)}`);
-  let result: ResultReadOnly;
+  let result: ResultReadOnly = FAILED;
 
   try {
     if (event.Event === asg.ASG_LIFECYCLE_TEST_EVENT_NAME) {
@@ -28,7 +28,7 @@ export const completeLifecycleAction = async (event: AsgLifescycleEvent): Promis
       await hooks.handleHook(event);
       result = COMPLETED;
     }
-  } catch (e: any) {
+  } catch (e) {
     if (e instanceof errors.ResourceNotInDesiredStateError) {
       console.log(`${e.data.resourceId} - not ready to continue lifecycle: ${e.data.message}`);
       result = NOT_READY;

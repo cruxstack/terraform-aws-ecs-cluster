@@ -1,23 +1,26 @@
 {
   "compilerOptions": {
-    "module": "commonjs",
-    "target": "es2017",
-    "moduleResolution": "node",
-    "experimentalDecorators": false,
-    "noLib": false,
-    "sourceMap": true,
-    "declaration": false,
-    "rootDir": "src",
-    "outDir": "dist",
-    "newLine": "LF",
-    "pretty": true,
+    "target": "es2024",
+    "lib": [
+      "es2024"
+    ],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": [
+      "node"
+    ],
     "strict": true,
-    "strictNullChecks": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "noEmit": true
   },
-  "exclude": [
-    "src/**/*.Test.ts"
-  ],
-  "typeAcquisition": {
-    "enable": true
-  }
+  "include": [
+    "src"
+  ]
 }
