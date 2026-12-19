@@ -34,7 +34,7 @@ resource "aws_lambda_function" "this" {
   }
 
   tags       = module.lifecycle_manager_label.tags
-  depends_on = [module.lifecycle_manager_code]
+  depends_on = [module.lifecycle_manager_code, aws_iam_role_policy_attachments_exclusive.this, aws_iam_role_policy.this]
 }
 
 module "lifecycle_manager_code" {
@@ -87,6 +87,8 @@ resource "aws_autoscaling_lifecycle_hook" "this" {
   lifecycle_transition    = "autoscaling:EC2_INSTANCE_TERMINATING"
   notification_target_arn = aws_sns_topic.this[0].arn
   role_arn                = aws_iam_role.this[0].arn
+
+  depends_on = [aws_iam_role_policy.this]
 }
 
 # ---------------------------------------------------------------------- iam ---
@@ -106,16 +108,31 @@ resource "aws_iam_role" "this" {
     }]
   })
 
-  managed_policy_arns = [
-    "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-  ]
-
-  inline_policy {
-    name   = "access"
-    policy = data.aws_iam_policy_document.this[0].json
-  }
+  force_detach_policies = true
 
   tags = module.lifecycle_manager_label.tags
+}
+
+resource "aws_iam_role_policy_attachments_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name   = aws_iam_role.this[0].name
+  policy_arns = ["arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"]
+}
+
+resource "aws_iam_role_policy" "this" {
+  count = local.enabled ? 1 : 0
+
+  name   = "access"
+  role   = aws_iam_role.this[0].name
+  policy = data.aws_iam_policy_document.this[0].json
+}
+
+resource "aws_iam_role_policies_exclusive" "this" {
+  count = local.enabled ? 1 : 0
+
+  role_name    = aws_iam_role.this[0].name
+  policy_names = [aws_iam_role_policy.this[0].name]
 }
 
 data "aws_iam_policy_document" "this" {
