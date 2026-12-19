@@ -21,7 +21,7 @@ resource "aws_lambda_function" "this" {
   function_name = module.lifecycle_manager_label.id
   filename      = module.lifecycle_manager_code.artifact_package_path
   handler       = "index.handler"
-  runtime       = "nodejs18.x"
+  runtime       = "nodejs26.x"
   timeout       = 45
   role          = aws_iam_role.this[0].arn
   layers        = []

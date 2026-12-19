@@ -1,10 +1,9 @@
 interface CustomErrorData {
   message: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 interface CustomResourceErrorData extends CustomErrorData {
-  message: string;
   resourceId: string;
 }
 
@@ -13,24 +12,20 @@ export class CustomError extends Error {
 
   constructor(message: string) {
     super(message);
-    if (Error.captureStackTrace) {
-      Error.captureStackTrace(this, CustomError);
-    }
-    this.data = { message: message };
+    this.name = new.target.name;
+    this.data = { message };
   }
 }
 
 export class CustomResourceError extends CustomError {
-  data: CustomResourceErrorData;
+  declare data: CustomResourceErrorData;
 
-  constructor(message: string, resourceId: string) {
+  constructor(message: string, resourceId?: string) {
     super(message);
     this.data.resourceId = resourceId || 'unknown';
   }
 }
 
 export class ResourceNotFoundError extends CustomResourceError { }
-
-export class ResourceNotAppliableError extends CustomResourceError { }
 
 export class ResourceNotInDesiredStateError extends CustomResourceError { }
