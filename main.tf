@@ -121,7 +121,7 @@ resource "aws_autoscaling_group" "this" {
 
 # ---------------------------------------------------------- launch-template ---
 
-data "template_cloudinit_config" "this" {
+data "cloudinit_config" "this" {
   count = local.self_hosted_enabled ? 1 : 0
 
   gzip          = true
@@ -174,7 +174,7 @@ resource "aws_launch_template" "this" {
 
   name                   = module.cluster_label.id
   image_id               = data.aws_ssm_parameter.ecs_optimized_ami_id.value
-  user_data              = data.template_cloudinit_config.this[0].rendered
+  user_data              = data.cloudinit_config.this[0].rendered
   update_default_version = true
 
   iam_instance_profile {
