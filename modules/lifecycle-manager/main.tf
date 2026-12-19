@@ -39,7 +39,7 @@ resource "aws_lambda_function" "this" {
 
 module "lifecycle_manager_code" {
   source  = "cruxstack/artifact-packager/docker"
-  version = "1.3.6"
+  version = "1.4.0"
 
   artifact_src_path      = "/tmp/package.zip"
   artifact_dst_directory = "${path.module}/dist"
